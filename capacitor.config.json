@@ -1,0 +1,7 @@
+{
+  "appId": "com.example.longhu",
+  "appName": "龙虎路图",
+  "webDir": "www",
+  "server": { "androidScheme": "https", "cleartext": true },
+  "plugins": { "CapacitorHttp": { "enabled": true } }
+}

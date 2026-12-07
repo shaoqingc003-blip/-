@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1117"><title>龙虎 · 路图分析</title>
+<style>
+:root{--bg:#0d1117;--p:#151b24;--p2:#1b2330;--w:#0f141b;--bd:#252e3d;--tx:#e6eaf0;--mu:#8793a6;--gd:#d4af37;--win:#3ddc84;--loss:#ff5252;--l:#1e88e5;--h:#e53935;--t:#2e9e5b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;padding:env(safe-area-inset-top) 0 calc(64px + env(safe-area-inset-bottom))}
+header{padding:12px 16px 8px;border-bottom:1px solid var(--gd)}header b{font-size:20px}header small{color:var(--gd);margin-left:8px}
+main{display:none;padding:12px}main.on{display:block}
+.card{background:var(--p);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:14px;border-left:4px solid var(--gd);padding-left:8px;display:flex;justify-content:space-between}.card h3 span{color:var(--mu);font-weight:400;font-size:12px}
+button{font:inherit;color:var(--tx);background:var(--p2);border:1px solid var(--bd);border-radius:10px;padding:9px 12px;cursor:pointer}
+button:active{filter:brightness(.8)}button.on{background:var(--gd);color:#1a1405;border-color:var(--gd)}
+button.gd{background:var(--gd);color:#1a1405;border-color:var(--gd);font-weight:700}button.ol{color:var(--gd);border-color:var(--gd)}button.dg{color:var(--loss);border-color:var(--loss)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.row>*{flex:1}
+.big{height:62px;font-size:24px;font-weight:700;color:#fff;border:0}
+input,textarea{width:100%;background:var(--p2);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px;font:inherit}
+.f{display:grid;grid-template-columns:1fr 110px;gap:6px 10px;align-items:center;margin:8px 0}.f.w{grid-template-columns:90px 1fr}.f input.n{text-align:right}
+.mu{color:var(--mu);font-size:12px}.bead{width:100%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:14px}
+#bead{display:grid;grid-template-rows:repeat(6,1fr);grid-auto-flow:column;grid-template-columns:repeat(8,1fr);gap:4px;background:var(--w);padding:6px;border-radius:8px}
+#bead>div{aspect-ratio:1;background:var(--p);border-radius:6px;padding:2px}#bead .nx{outline:1px dashed var(--gd)}
+#road{overflow-x:auto;background:var(--w);border-radius:8px}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tri div{background:var(--p2);border-radius:10px;padding:8px;text-align:center}.tri b{font-size:20px;display:block}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--w);margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--gd);text-align:left}td,th{padding:4px 4px;border-bottom:1px solid var(--bd)}
+#log{height:150px;overflow:auto;background:var(--w);border-radius:8px;padding:8px;font-size:12px;white-space:pre-wrap}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--p);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 0;color:var(--mu)}nav button.on{color:var(--gd);background:none;font-weight:700}
+</style></head><body>
+<header><b>龙虎 · 路图分析</b><small>Dragon Tiger Road</small></header>
+
+<main id="v1" class="on">
+<div class="row"><button class="big" style="background:var(--l)" onclick="add('龙')">龙</button><button class="big" style="background:var(--h)" onclick="add('虎')">虎</button><button class="big" style="background:var(--t)" onclick="add('和')">和</button></div>
+<div class="row"><button class="gd" onclick="predict()">预测下一局</button><button onclick="undo()">撤销</button><button onclick="exportCsv()">导出</button><button class="dg" onclick="clearAll()">清空</button></div>
+<div class="card"><h3>珠盘路<span>6×8 · 满后左移</span></h3><div id="bead"></div></div>
+<div class="card"><h3>大路<span>左右滑动 · 绿斜线=和</span></h3><div id="road"></div></div>
+<div class="card"><h3>统计<span id="tot"></span></h3><div id="stats"></div></div>
+<div class="card"><h3>预测<span id="pc"></span></h3><div id="pred"></div></div>
+</main>
+
+<main id="v2">
+<div class="card"><h3>当前状态与资金走势<span>按「每局跟预测下注」记账</span></h3><div id="ov"></div></div>
+<div class="card"><h3>参数设置</h3><div class="row" id="sb"></div><div class="mu" id="desc"></div><div id="form"></div>
+<div class="mu">和局时龙/虎注（按你所玩平台的规则选）</div><div class="row" id="tb" style="margin-top:6px"></div>
+<button id="en" style="width:100%;margin-bottom:8px" onclick="ui.en=!ui.en;styleCtl()"></button>
+<div class="row"><button class="gd" onclick="applyPlan()">应用并保存</button><button class="ol" onclick="newRound()">新开一轮</button></div></div>
+<div class="card"><h3>规划与风险</h3><div class="row"><button id="t1" onclick="tab='ladder';rPlanBot()">打法规划表</button><button id="t2" onclick="tab='sim';rPlanBot()">风险模拟</button><button class="ol" onclick="runSim()">运行模拟</button></div><div id="bot"></div></div>
+</main>
+
+<main id="v3">
+<div class="card"><div class="mu">只读取你自己能打开的公开网页文字：不登录、不下注、不绕过任何限制，请遵守网站使用条款。结果若是视频或脚本画出的图，网页里没有文字，读不到。安卓版需保持 App 在前台才会持续刷新；若网页禁止跨域，浏览器里会失败，装成 APK 后走原生请求。</div></div>
+<div class="card"><h3>数据来源<span id="sst">尚未运行</span></h3>
+<div class="f w"><span>网址</span><input id="u" inputmode="url"></div><div class="f w"><span>提取规则</span><input id="pt"></div><div class="f w"><span>对应关系</span><input id="tk"></div><div class="f w"><span>间隔(秒≥5)</span><input id="iv" inputmode="decimal"></div>
+<div class="row"><button id="o0" onclick="src.newest_first=false;styleSrc()">最新在后</button><button id="o1" onclick="src.newest_first=true;styleSrc()">最新在前</button></div>
+<button id="ap" style="width:100%;margin-bottom:8px" onclick="src.auto_predict=!src.auto_predict;styleSrc()"></button>
+<div class="row"><button onclick="testOnce()">测试一次</button><button id="go" class="gd" onclick="toggleRun()"></button></div>
+<button class="ol" style="width:100%" onclick="fetchAsync('import')">导入当前页面全部结果</button></div>
+<div class="card"><h3>粘贴导入</h3><textarea id="ps" rows="4" placeholder="在网页上复制结果文字，粘贴到这里"></textarea><div class="row" style="margin-top:8px"><button onclick="pasteImp(false)">追加到记录</button><button class="dg" onclick="pasteImp(true)">替换全部记录</button></div></div>
+<div class="card"><h3>运行日志</h3><div id="log"></div></div>
+</main>
+
+<nav><button class="on" data-v="v1">路图</button><button data-v="v2">资金规划</button><button data-v="v3">自动记录</button></nav>
+
+<script>
+const $=id=>document.getElementById(id),COL={龙:'#1e88e5',虎:'#e53935',和:'#2e9e5b'};
+const P_TIE=31/415,P_WIN=(1-P_TIE)/2,FIB=[1,1,2,3,5,8,13,21,34,55,89,144],ST=['平注','马丁','反马丁','斐波那契'],TR=['输一半','全输','退还'];
+const SD={平注:'每手固定注码，不加不减。波动最小，资金曲线匀速下滑。',马丁:'输了加倍，赢一手就回本并赚一个基础注。连输时注码成倍增长，容易触及限红或耗尽本金。',反马丁:'赢了加倍追注，输了回到基础注；连赢到上限就收手。倍数为 2 时每一轮最多亏一个基础注。',斐波那契:'按 1、1、2、3、5、8…倍加注：输一手往后一项，赢一手退两项。比马丁温和，但回本更慢。'};
+const SS={止盈:'已触发止盈，建议收手',止损:'已触发止损，建议停手',耗尽:'资金已耗尽'};
+const FL=[['bankroll','本金'],['base','基础注码'],['mult','加注倍数'],['max_steps','最大加注次数'],['win_cap','连赢上限（反马丁）'],['table_limit','桌面限红（0=不限）'],['stop_loss','止损金额（0=关）'],['take_profit','止盈金额（0=关）']],IK=['max_steps','win_cap'];
+const DP={enabled:false,strategy:'马丁',bankroll:1000,base:10,mult:2,max_steps:5,win_cap:3,table_limit:0,stop_loss:300,take_profit:300,tie_rule:'输一半',start_idx:0};
+const DS={url:'',pattern:'龙|虎|和|Dragon|Tiger|Tie',tokens:'龙=龙,虎=虎,和=和,Dragon=龙,Tiger=虎,Tie=和',newest_first:false,interval:10,auto_predict:true};
+let warned=0;
+const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch{return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){if(!warned++)alert('数据没能保存：'+e.message)}};
+let rec=ld('lh_rec',[]).filter(r=>COL[r]),preds=ld('lh_pred',{}),plan={...DP,...ld('lh_plan',{})},src={...DS,...ld('lh_src',{})};
+if(!ST.includes(plan.strategy))plan.strategy=DP.strategy;if(!TR.includes(plan.tie_rule))plan.tie_rule=DP.tie_rule;
+const saveAll=()=>{sv('lh_rec',rec);sv('lh_pred',preds);sv('lh_plan',plan)};
+const fm=x=>{x=Math.round(x*100)/100;if(Math.abs(x)<.005)x=0;return Number.isInteger(x)?x.toLocaleString('en-US'):x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})};
+const bead=(c,t,s=14)=>`<div class="bead" style="background:radial-gradient(circle at 35% 30%,#fff5,${c} 45%);font-size:${s}px">${t}</div>`;
+
+/* ---------- 数据逻辑 ---------- */
+function bigRoad(rs){const cells={},ties={};let pos=null,side=null,sc=0,tail=false,lead=0;
+ for(const r of rs){if(r==='和'){pos?ties[pos]=(ties[pos]||0)+1:lead++;continue}
+  if(!pos){pos=[0,0];if(lead)ties[pos]=lead}
+  else if(r===side){let[row,col]=pos;if(!tail&&row+1<6&&!cells[[row+1,col]])pos=[row+1,col];else{tail=true;col++;while(cells[[row,col]])col++;pos=[row,col]}}
+  else{sc++;while(cells[[0,sc]])sc++;pos=[0,sc];tail=false}
+  cells[pos]=r;side=r}
+ return{cells,ties,max:Math.max(0,...Object.keys(cells).map(k=>+k.split(',')[1]))}}
+function estimate(rs,k0=20){const s=rs.filter(r=>r!=='和'),n=s.length;if(n<10)return null;const base=s.filter(r=>r==='龙').length/n;
+ const cond=k=>{const key=s.slice(-k).join(),o={h:0,t:0};for(let i=0;i<n-k;i++)if(s.slice(i,i+k).join()===key){o.t++;o.h+=s[i+k]==='龙'}return o};
+ const a=cond(1),p1=(a.h+k0*base)/(a.t+k0),b=cond(2),p2=(b.h+k0*p1)/(b.t+k0);return{dragon:p2}}
+function stats(rs){const c={龙:0,虎:0,和:0};rs.forEach(r=>c[r]++);const s=rs.filter(r=>r!=='和');let side=s.at(-1)||null,len=side?1:0;
+ for(let i=s.length-2;i>=0&&s[i]===side;i--)len++;const best={龙:0,虎:0};let run=0,prev=null;for(const r of s){run=r===prev?run+1:1;prev=r;best[r]=Math.max(best[r],run)}return{c,side,len,best}}
+function hits(){let h=0,m=0,t=0;for(const[i,p]of Object.entries(preds)){if(+i>=rec.length)continue;const a=rec[i];a==='和'?t++:a===p.pick?h++:m++}return{h,m,t}}
+const raw=(c,l)=>c.strategy==='平注'?c.base:c.strategy==='斐波那契'?c.base*FIB[Math.min(l,11)]:c.base*c.mult**l;
+function pstake(c,l,bank){let s=raw(c,l);if(c.table_limit>0)s=Math.min(s,c.table_limit);if(c.stop_loss>0)s=Math.min(s,c.stop_loss-(c.bankroll-bank));s=Math.min(s,bank);return s>=.005?Math.round(s*100)/100:0}
+const noSt=(c,b)=>c.stop_loss>0&&b>=.005?'止损':'耗尽';
+function nextLvl(c,l,o){if(o==='tie')return l;const s=c.strategy;if(s==='平注')return 0;
+ if(s==='马丁'){if(o==='win')return 0;l++;return l>c.max_steps?0:l}
+ if(s==='反马丁'){if(o==='loss')return 0;l++;return l>=c.win_cap?0:l}
+ return o==='win'?Math.max(0,l-2):Math.min(l+1,c.max_steps)}
+const tiePnl=(c,s)=>({输一半:-s/2,全输:-s,退还:0})[c.tie_rule];
+const settle=(c,pick,s,a)=>a==='和'?['tie',tiePnl(c,s)]:a===pick?['win',s]:['loss',-s];
+function chkStop(c,b){if(b<=1e-9)return'耗尽';const p=b-c.bankroll;if(c.stop_loss>0&&-p>=c.stop_loss-1e-9)return'止损';if(c.take_profit>0&&p>=c.take_profit-1e-9)return'止盈';return null}
+function descLvl(c,l){const s=c.strategy;return s==='平注'?'平注':s==='马丁'?`马丁 第 ${l+1} 级（已连亏 ${l} 手）`:s==='反马丁'?`反马丁 第 ${l+1} 级（已连赢 ${l} 手）`:`斐波那契 第 ${l+1} 项（×${FIB[Math.min(l,11)]}）`}
+function runPlan(rs,pr,c){let bank=c.bankroll,l=0,status=null,hist=[bank],bets=[],w=0,lo=0,ti=0,broke=false;
+ for(const idx of Object.keys(pr).map(Number).filter(i=>c.start_idx<=i&&i<rs.length).sort((a,b)=>a-b)){
+  status=chkStop(c,bank);if(status){broke=true;break}
+  const st=pstake(c,l,bank);if(st<=0){status=noSt(c,bank);broke=true;break}
+  const[o,pnl]=settle(c,pr[idx].pick,st,rs[idx]);bank+=pnl;o==='win'?w++:o==='loss'?lo++:ti++;
+  bets.push({pick:pr[idx].pick,o,bank});hist.push(bank);l=nextLvl(c,l,o)}
+ if(!broke)status=chkStop(c,bank);
+ let ns=status?0:pstake(c,l,bank);if(!status&&ns<=0)status=noSt(c,bank);
+ return{bank,profit:bank-c.bankroll,hist,bets,lvl:l,ns,status,w,lo,ti}}
+const evRate=c=>P_TIE*({输一半:.5,全输:1,退还:0})[c.tie_rule];
+function capped(c,n){const lim=c.table_limit,cap=c.stop_loss>0?Math.min(c.stop_loss,c.bankroll):c.bankroll,out=[];let cum=0;
+ for(let i=0;i<n;i++){let st=raw(c,i);if(lim>0)st=Math.min(st,lim);let sq=false;if(c.strategy!=='反马丁'){const room=Math.max(0,cap-cum);if(st>room+1e-9){st=room;sq=true}}out.push([st,sq]);cum+=st}return out}
+function ladder(c){const s=c.strategy;if(s==='平注'){const st=c.table_limit>0?Math.min(c.base,c.table_limit):c.base;return[['手数','本级注码','每手期望盈亏'],[['每手',fm(st),fm(-st*evRate(c))]]]}
+ const n=s==='反马丁'?c.win_cap:c.max_steps+1,rows=[];let cum=0;
+ capped(c,n).forEach(([st,sq],i)=>{if(st<=0)return;cum+=st;rows.push([(s==='斐波那契'?`第${i+1}项 ×${FIB[i]}`:`第${i+1}级`)+(sq?'*':''),fm(st),fm(cum),(.5**i*100).toFixed(1)+'%'])});
+ return[['级别','注码',s==='反马丁'?'连赢累计盈利':'连输累计亏损','到达概率'],rows]}
+function risks(c){const s=c.strategy,bank=c.bankroll,ev=evRate(c),L=[];
+ L.push(ev>0?`每注数学期望约 -${(ev*100).toFixed(2)}%（和局${c.tie_rule}）：无论哪种打法，长期都是亏，打法只改变盈亏的形状，不改变期望。`:'和局退还时，本工具算出的每注期望为 0；但真实平台的庄家优势通常就来自和局的处理，请核对平台规则，别把它当成「公平游戏」。');
+ if(s==='平注')L.push(`每手约 ${(P_WIN*100).toFixed(1)}% 赢、${(P_WIN*100).toFixed(1)}% 输、${(P_TIE*100).toFixed(1)}% 和局。`);
+ else if(s!=='反马丁'){const sk=capped(c,c.max_steps+1),byStop=c.stop_loss>0&&c.stop_loss<bank,lim=byStop?c.stop_loss:bank;let cum=0,hit=null;
+  for(let i=0;i<sk.length;i++){cum+=sk[i][0];if(cum>=lim-1e-9){hit=[i+1,cum];break}}
+  L.push(hit?`连输 ${hit[0]} 手（累计亏 ¥${fm(hit[1])}）就会${byStop?'触及止损':'耗尽本金'}，概率约 ${(.5**hit[0]*100).toFixed(1)}%，而且每开始一轮就面临一次。`:`连输 ${c.max_steps+1} 手后认亏 ¥${fm(cum)}（占本金 ${(cum/bank*100).toFixed(0)}%），概率约 ${(.5**(c.max_steps+1)*100).toFixed(1)}%。`);
+  if(sk.some(x=>x[1]))L.push('带 * 的级别：注码被压到止损剩余额度内，这一手即使赢了也未必能回本。');
+  if(s==='马丁')L.push(`代价是：每一轮顺利结束，只赚 ¥${fm(c.base)}（一个基础注）。`);
+  if(c.table_limit>0)for(let i=0;i<=c.max_steps;i++)if(raw(c,i)>c.table_limit){L.push(`第 ${i+1} 级起注码超过桌面限红，之后无法再靠加倍追回。`);break}}
+ else{const sk=[...Array(c.win_cap)].map((_,i)=>raw(c,i)),worst=Math.max(...sk.map((x,i)=>x-sk.slice(0,i).reduce((a,b)=>a+b,0)));
+  L.push(`一轮最多亏 ¥${fm(worst)}；连赢 ${c.win_cap} 手可赚 ¥${fm(sk.reduce((a,b)=>a+b,0))}，概率约 ${(.5**c.win_cap*100).toFixed(1)}%。`,'多数轮次是小亏、少数轮次是大赢；一旦中途没收手，利润会被打回去。')}
+ if(c.stop_loss>0)L.push(`止损 ¥${fm(c.stop_loss)}（本金的 ${(c.stop_loss/bank*100).toFixed(0)}%）：每一注都不会超过距止损线的剩余额度，所以总亏损不会超过它。`);
+ if(c.take_profit>0)L.push(`止盈 ¥${fm(c.take_profit)}（本金的 ${(c.take_profit/bank*100).toFixed(0)}%）。`);return L}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mc(c,N=1500,M=200){const r=rng(7),cnt={止盈:0,止损:0,耗尽:0,在场:0},fin=[];
+ for(let k=0;k<N;k++){let bank=c.bankroll,l=0,end=null,done=false;
+  for(let j=0;j<M;j++){end=chkStop(c,bank);if(end){done=true;break}const st=pstake(c,l,bank);if(st<=0){end=noSt(c,bank);done=true;break}
+   const u=r();if(u<P_WIN){bank+=st;l=nextLvl(c,l,'win')}else if(u<2*P_WIN){bank-=st;l=nextLvl(c,l,'loss')}else bank+=tiePnl(c,st)}
+  if(!done)end=chkStop(c,bank);cnt[end||'在场']++;fin.push(bank)}
+ fin.sort((a,b)=>a-b);return{pct:Object.fromEntries(Object.entries(cnt).map(([k,v])=>[k,v/N*100])),avg:fin.reduce((a,b)=>a+b,0)/N,med:fin[N>>1],N,M}}
+function validate(c){if(c.bankroll<=0)return'本金需要大于 0';if(c.base<=0)return'基础注码需要大于 0';if(c.base>c.bankroll)return'基础注码不能超过本金';if(!(c.mult>=1.1&&c.mult<=10))return'加注倍数请填 1.1 ~ 10';if(!(c.max_steps>=1&&c.max_steps<=10))return'最大加注次数请填 1 ~ 10';if(!(c.win_cap>=2&&c.win_cap<=8))return'连赢上限请填 2 ~ 8';if(c.table_limit<0||c.stop_loss<0||c.take_profit<0)return'限红、止损、止盈不能是负数';if(c.table_limit>0&&c.table_limit<c.base)return'桌面限红不能小于基础注码';return null}
+
+/* ---------- 自动记录逻辑 ---------- */
+function tokMap(t){const o={};t.split(/[,，;；\n]+/).forEach(p=>{const i=p.indexOf('=');if(i<0)return;const k=p.slice(0,i).trim(),v=p.slice(i+1).trim();if(k&&COL[v])o[k.toLowerCase()]=v});if(!Object.keys(o).length)throw Error('对应关系至少要有一项，格式如：龙=龙,虎=虎,和=和');return o}
+function extract(text,pat,tm){const out=[];for(const m of text.matchAll(new RegExp(pat,'gi'))){const tok=m.length>1?(m.slice(1).find(Boolean)||m[0]):m[0],r=tm[tok.toLowerCase()];if(r)out.push(r)}return out}
+function newRes(rs,seq){if(!seq.length)return[[],'empty'];if(!rs.length)return[[...seq],'init'];const top=Math.min(rs.length,seq.length),need=Math.min(top,Math.max(3,seq.length>>1));
+ for(let m=top;m>=need;m--)if(rs.slice(-m).join()===seq.slice(0,m).join())return[seq.slice(m),'overlap'];return[[],'none']}
+async function fetchText(url){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),10000);try{const r=await fetch(url,{signal:ac.signal,cache:'no-store'}),buf=await r.arrayBuffer();
+ let cs=(/charset=([\w-]+)/i.exec(r.headers.get('content-type')||'')||[])[1];if(!cs)cs=(/charset\s*=\s*["']?\s*([\w-]+)/i.exec(new TextDecoder('latin1').decode(buf.slice(0,4096)))||[])[1]||'utf-8';
+ if(/^gb2312$/i.test(cs))cs='gbk';try{return new TextDecoder(cs).decode(buf)}catch{return new TextDecoder().decode(buf)}}finally{clearTimeout(t)}}
+
+/* ---------- 路图主界面 ---------- */
+function add(r){rec.push(r);saveAll();render()}
+function addMany(a){if(a.length){rec.push(...a);saveAll();render()}}
+function undo(){if(rec.pop()){for(const k of Object.keys(preds))if(+k>rec.length)delete preds[k];saveAll();render()}}
+function resetAll(seq){rec=[...seq];preds={};plan.start_idx=0;saveAll();render()}
+function clearAll(){if(rec.length&&confirm('确定清空全部记录吗？此操作不能恢复。'))resetAll([])}
+function predict(silent){const e=estimate(rec);if(!e){if(!silent)alert('数据不足：至少记录 10 局（不含和）后才能预测。');return}
+ const d=e.dragon,pick=d>=.5?'龙':'虎';preds[rec.length]={pick,p:pick==='龙'?d:1-d};saveAll();render()}
+function exportCsv(){if(!rec.length)return alert('还没有记录。');const csv='\ufeff局数,结果\n'+rec.map((r,i)=>`${i+1},${r}`).join('\n');
+ if(navigator.share)navigator.share({title:'龙虎记录',text:csv}).catch(()=>{});
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='longhu_records.csv';a.click()}}
+function rBead(){const n=rec.length,used=Math.floor(n/6)+1,start=Math.max(0,used-8)*6;let h='';
+ for(let i=0;i<48;i++){const r=rec[start+i];let inner='';if(r)inner=bead(COL[r],r,12);else if(start+i===n){const p=preds[n];if(p)inner=`<div class="bead" style="border:2px dashed ${COL[p.pick]};color:${COL[p.pick]};font-size:12px">${p.pick}</div>`}
+  h+=`<div class="${start+i===n?'nx':''}">${inner}</div>`}$('bead').innerHTML=h}
+let roadKey='';
+function rRoad(){const k=rec.join('');if(k===roadKey)return;roadKey=k;const{cells,ties,max}=bigRoad(rec),cols=Math.max(max+2,14),S=28;let s=`<svg width="${cols*S+8}" height="${6*S+8}" style="display:block">`;
+ for(let i=0;i<=6;i++)s+=`<line x1="4" x2="${cols*S+4}" y1="${4+i*S}" y2="${4+i*S}" stroke="#1b2330"/>`;for(let i=0;i<=cols;i++)s+=`<line y1="4" y2="${6*S+4}" x1="${4+i*S}" x2="${4+i*S}" stroke="#1b2330"/>`;
+ for(const[k2,side]of Object.entries(cells)){const[r,c]=k2.split(',').map(Number);s+=`<circle cx="${4+c*S+S/2}" cy="${4+r*S+S/2}" r="${S/2-5}" fill="none" stroke="${COL[side]}" stroke-width="3"/>`}
+ for(const[k2,n]of Object.entries(ties)){const[r,c]=k2.split(',').map(Number),x=4+c*S,y=4+r*S;s+=`<line x1="${x+S-6}" y1="${y+6}" x2="${x+6}" y2="${y+S-6}" stroke="#2e9e5b" stroke-width="3"/>`;if(n>1)s+=`<text x="${x+S/2}" y="${y+S/2+4}" fill="#7ee2a8" font-size="11" font-weight="700" text-anchor="middle">${n}</text>`}
+ $('road').innerHTML=s+'</svg>';$('road').scrollLeft=1e5}
+function rStats(){const n=rec.length,{c,side,len,best}=stats(rec);$('tot').textContent=`共 ${n} 局`;
+ $('stats').innerHTML=`<div class="tri">${['龙','虎','和'].map(k=>`<div><span style="color:${COL[k]}">${k}</span><b>${c[k]}</b><span class="mu">${n?(c[k]/n*100).toFixed(1)+'%':'-'}</span></div>`).join('')}</div>
+ <div class="bar">${n?['龙','虎','和'].map(k=>`<i style="width:${c[k]/n*100}%;background:${COL[k]}"></i>`).join(''):''}</div>
+ <div class="mu">当前连续 <b style="color:${side?COL[side]:'inherit'}">${side?side+' '+len+' 手':'-'}</b>　最长连续 <b style="color:${COL.龙}">龙 ${best.龙}</b> <b style="color:${COL.虎}">虎 ${best.虎}</b></div>
+ <div style="display:flex;gap:3px;margin-top:8px"><span class="mu" style="margin-right:4px">最近10局</span>${rec.slice(-10).map(r=>`<div style="width:24px">${bead(COL[r],r,10)}</div>`).join('')}</div>`}
+function rPred(){const n=rec.length,p=preds[n],e=estimate(rec),{h,m,t}=hits(),dn=h+m;$('pc').textContent=`已预测 ${dn+t} 局`;let h2='';
+ if(p){const d=e?e.dragon:(p.pick==='龙'?p.p:1-p.p),c=COL[p.pick];h2=`<div style="display:flex;align-items:center;gap:14px"><div style="width:64px">${bead(c,p.pick,24)}</div><div style="flex:1"><div style="font-size:24px;font-weight:700;color:${c}">${p.pick} ${(p.p*100).toFixed(1)}%${Math.abs(p.p-.5)<.03?' <span class="mu">把握很低</span>':''}</div>
+  <div class="bar" style="background:var(--h);margin:6px 0 2px"><i style="width:${d*100}%;background:var(--l)"></i></div><div class="mu" style="display:flex;justify-content:space-between"><span>龙 ${(d*100).toFixed(1)}%</span><span>虎 ${((1-d)*100).toFixed(1)}%</span></div></div></div>`;
+  if(plan.enabled){const r=runPlan(rec,preds,plan);h2+=`<div style="color:var(--gd);font-weight:700;margin-top:8px">${r.status?SS[r.status]:`建议注码 ¥${fm(r.ns)} · ${descLvl(plan,r.lvl)}`}</div>`}}
+ else h2=e?'<b>点击「预测下一局」</b>':'<b>数据不足</b><div class="mu">至少记录 10 局（不含和）后可预测</div>';
+ $('pred').innerHTML=h2+`<div style="margin-top:10px">命中率 <b style="color:var(--gd);font-size:18px">${dn?(h/dn*100).toFixed(1)+'%':'-'}</b> <span class="mu">命中 ${h} · 未中 ${m} · 遇和 ${t}</span></div><div class="mu" style="margin-top:6px">说明：基于历史走势的统计估算；每局发牌相互独立，随机猜的命中率也约 50%，仅供参考。</div>`}
+
+/* ---------- 资金规划界面 ---------- */
+let ui={s:plan.strategy,t:plan.tie_rule,en:plan.enabled},tab='ladder',sim=null;
+const inp=k=>$('f_'+k);
+function buildPlanForm(){$('sb').innerHTML=ST.map(n=>`<button data-s="${n}" onclick="ui.s='${n}';styleCtl();rPlanBot()">${n}</button>`).join('');
+ $('tb').innerHTML=TR.map(n=>`<button data-t="${n}" onclick="ui.t='${n}';styleCtl();rPlanBot()">${n}</button>`).join('');
+ $('form').innerHTML=FL.map(([k,l])=>`<div class="f"><span class="mu" style="font-size:13px">${l}</span><input class="n" id="f_${k}" inputmode="decimal" value="${plan[k]}" oninput="rPlanBot()"></div>`).join('');styleCtl()}
+function styleCtl(){document.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===ui.s));document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===ui.t));
+ $('desc').textContent=SD[ui.s];$('en').textContent='主界面显示建议注码：'+(ui.en?'开':'关');$('en').style.color=ui.en?'var(--win)':'var(--mu)';$('t1').classList.toggle('on',tab==='ladder');$('t2').classList.toggle('on',tab==='sim')}
+function parseF(){const c={...plan};for(const[k,l]of FL){const v=parseFloat(inp(k).value.replace(/,/g,''));if(isNaN(v))return[null,`「${l}」需要填数字`];c[k]=IK.includes(k)?Math.trunc(v):v}c.strategy=ui.s;c.tie_rule=ui.t;c.enabled=ui.en;return[c,null]}
+function draft(){const[c,e]=parseF();return e||validate(c)?{...plan,strategy:ui.s,tie_rule:ui.t}:c}
+function applyPlan(){const[c,e]=parseF(),err=e||(c&&validate(c));if(err)return alert(err);plan=c;saveAll();render()}
+function newRound(){if(confirm('从现在起重新记账，资金回到本金。\n之前的记录和预测不会被删除。继续吗？')){plan.start_idx=rec.length;saveAll();render()}}
+function runSim(){const[c,e]=parseF(),err=e||validate(c);if(err)return alert(err);tab='sim';styleCtl();$('bot').innerHTML='<div class="mu">正在模拟，约需 1～2 秒…</div>';
+ setTimeout(()=>{sim={key:JSON.stringify([c.bankroll,c.base,c.mult,c.max_steps,c.win_cap,c.table_limit,c.stop_loss,c.take_profit,c.tie_rule]),rows:ST.map(n=>[n,mc({...c,strategy:n})]),cfg:c};rPlanBot()},50)}
+function rOv(){const r=runPlan(rec,preds,plan),c=plan,pend=preds[rec.length],pc=r.profit>0?'var(--win)':r.profit<0?'var(--loss)':'var(--mu)';
+ const W=340,H=130,x0=44,x1=W-8,y0=8,y1=H-10,vals=[...r.hist,c.bankroll];if(c.stop_loss>0)vals.push(c.bankroll-c.stop_loss);if(c.take_profit>0)vals.push(c.bankroll+c.take_profit);
+ let lo=Math.min(...vals),hi=Math.max(...vals);if(hi-lo<1e-6){lo--;hi++}const pad=(hi-lo)*.08;lo-=pad;hi+=pad;if(Math.min(...vals)>=0)lo=Math.max(lo,0);
+ const yy=v=>y1-(v-lo)/(hi-lo)*(y1-y0),n=r.hist.length,xx=i=>n>1?x0+(x1-x0)*i/(n-1):(x0+x1)/2;
+ const hl=(v,col,t,d)=>`<line x1="${x0}" x2="${x1}" y1="${yy(v)}" y2="${yy(v)}" stroke="${col}" stroke-dasharray="${d}"/><text x="${x1}" y="${yy(v)-3}" fill="${col}" font-size="9" text-anchor="end">${t}</text>`;
+ let g=[0,1,2,3,4].map(k=>{const v=lo+(hi-lo)*k/4;return`<line x1="${x0}" x2="${x1}" y1="${yy(v)}" y2="${yy(v)}" stroke="#1b2330"/><text x="${x0-4}" y="${yy(v)+3}" fill="#8793a6" font-size="9" text-anchor="end">${fm(v)}</text>`}).join('')+hl(c.bankroll,'#d4af37','本金','4 3');
+ if(c.stop_loss>0)g+=hl(c.bankroll-c.stop_loss,'#ff5252','止损','2 4');if(c.take_profit>0)g+=hl(c.bankroll+c.take_profit,'#3ddc84','止盈','2 4');
+ if(n>=2){g+=`<polyline fill="none" stroke="#d4af37" stroke-width="2" points="${r.hist.map((v,i)=>xx(i)+','+yy(v)).join(' ')}"/>`;if(n<=120)g+=r.bets.map((b,i)=>`<circle cx="${xx(i+1)}" cy="${yy(b.bank)}" r="3" fill="${b.o==='win'?'#3ddc84':b.o==='loss'?'#ff5252':'#8793a6'}"/>`).join('')}
+ else g+=`<text x="${(x0+x1)/2}" y="${H/2}" fill="#8793a6" font-size="11" text-anchor="middle">还没有下注记录：先预测并记录结果</text>`;
+ $('ov').innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px"><div><div class="mu">当前资金</div><div style="font-size:24px;font-weight:700">¥${fm(r.bank)}</div></div><div><div class="mu">总盈亏</div><div style="font-size:20px;font-weight:700;color:${pc}">${r.profit>0?'+':''}${fm(r.profit)}</div><div class="mu">胜${r.w} 负${r.lo} 和${r.ti}</div></div>
+ <div style="text-align:right"><div class="mu">下一注</div>${r.status?`<b style="color:var(--gd)">${SS[r.status]}</b><div class="mu">点「新开一轮」重新记账</div>`:pend?`<div style="font-size:20px;font-weight:700;color:${COL[pend.pick]}">${pend.pick} ¥${fm(r.ns)}</div><div class="mu">${descLvl(c,r.lvl)}</div>`:`<div style="font-size:20px;font-weight:700">¥${fm(r.ns)}</div><div class="mu">尚未预测</div>`}</div></div>
+ <svg viewBox="0 0 ${W} ${H}" width="100%" style="margin-top:8px">${g}</svg>`}
+function rPlanBot(){styleCtl();const c=draft(),el=$('bot');
+ if(tab==='ladder'){const[hd,rows]=ladder(c);el.innerHTML=`<table><tr>${hd.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</table><div style="margin-top:10px;color:var(--gd);font-weight:700">风险提示</div>${risks(c).map(l=>`<p class="mu" style="color:var(--tx)">${l}</p>`).join('')}`;return}
+ if(!sim){el.innerHTML='<div class="mu">点击「运行模拟」，对比四种打法在当前资金设置下的结果</div>';return}
+ const stale=sim.key!==JSON.stringify([c.bankroll,c.base,c.mult,c.max_steps,c.win_cap,c.table_limit,c.stop_loss,c.take_profit,c.tie_rule]),r0=sim.rows[0][1];
+ el.innerHTML=(stale?'<div class="mu" style="color:var(--gd)">参数已更改，点「运行模拟」重新对比</div>':'')+`<div style="overflow-x:auto"><table><tr><th>打法</th><th>止盈</th><th>止损</th><th>耗尽</th><th>在场</th><th>平均</th><th>中位</th></tr>${sim.rows.map(([n,r])=>`<tr><td${n===sim.cfg.strategy?' style="color:var(--gd)"':''}>${n}</td><td style="color:var(--win)">${r.pct.止盈.toFixed(1)}%</td><td style="color:var(--loss)">${r.pct.止损.toFixed(1)}%</td><td style="color:var(--loss)">${r.pct.耗尽.toFixed(1)}%</td><td>${r.pct.在场.toFixed(1)}%</td><td>¥${fm(r.avg)}</td><td>¥${fm(r.med)}</td></tr>`).join('')}</table></div>
+ <p class="mu">每种打法各模拟 ${r0.N} 轮，每轮最多 ${r0.M} 手；龙、虎各约 ${(P_WIN*100).toFixed(1)}% 获胜，和局约 ${(P_TIE*100).toFixed(1)}%（${sim.cfg.tie_rule}）。结果与预测方向无关。看「平均」：它几乎总是低于本金，这就是每注的负期望；打法只是在改变盈亏的形状。</p>`}
+
+/* ---------- 自动记录界面 ---------- */
+let running=false,busy=false,timer=null,lastState=null,runCfg=null;
+const log=m=>{const l=$('log');l.textContent+=`[${new Date().toLocaleTimeString('zh-CN',{hour12:false})}] ${m}\n`;l.scrollTop=1e6};
+const note=(s,m)=>{if(s!==lastState)log(m);lastState=s};
+function styleSrc(){$('o0').classList.toggle('on',!src.newest_first);$('o1').classList.toggle('on',src.newest_first);$('ap').textContent='新结果到来后自动预测：'+(src.auto_predict?'开':'关');$('ap').style.color=src.auto_predict?'var(--win)':'var(--mu)';
+ $('go').textContent=running?'停止自动记录':'开始自动记录';$('go').className=running?'dg':'gd'}
+function readCfg(needUrl=true){const c={...src,url:$('u').value.trim(),pattern:$('pt').value.trim(),tokens:$('tk').value.trim(),interval:parseFloat($('iv').value)};
+ if(isNaN(c.interval))return[null,'刷新间隔需要填数字'];if(needUrl&&!/^https?:\/\//i.test(c.url))return[null,'网址需要以 http:// 或 https:// 开头'];
+ try{new RegExp(c.pattern)}catch(e){return[null,'提取规则不是有效的正则：'+e.message]}try{tokMap(c.tokens)}catch(e){return[null,e.message]}if(c.interval<5)return[null,'刷新间隔不要小于 5 秒，避免给网站造成压力'];return[c,null]}
+const seqOf=(c,t)=>{const s=extract(t,c.pattern,tokMap(c.tokens));return c.newest_first?s.reverse():s};
+async function fetchAsync(mode,cfg){if(busy)return;if(!cfg){const[c,e]=readCfg();if(e)return alert(e);cfg=c}busy=true;let p;try{p=await fetchText(cfg.url)}catch(e){p=e}busy=false;handle(mode,cfg,p)}
+function handle(mode,cfg,p){const st=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+ if(p instanceof Error){note('err'+p.message,'获取失败：'+p.message+'（网页禁止跨域时，请用安装好的 APK，或改用粘贴导入）');$('sst').textContent=`上次检查 ${st} · 获取失败`;return}
+ const seq=seqOf(cfg,p);
+ if(mode==='test'){log(seq.length?`识别到 ${seq.length} 个结果（时间顺序，最近 20 个）：${seq.slice(-20).join(' ')}`:'没有识别到任何结果：请检查网址和提取规则。页面需要登录，或结果是脚本动态画出来的，这里读不到。');return}
+ if(mode==='import'){if(!seq.length)log('页面上没有识别到结果，未导入。');else if(confirm(`将把页面上识别到的 ${seq.length} 个结果追加到现有记录末尾（可能与已有记录重复）。继续吗？`)){addMany(seq);log(`已导入 ${seq.length} 局。`)}return}
+ const[nw,how]=newRes(rec,seq);$('sst').textContent=`上次检查 ${st} · 页面 ${seq.length} 局`;
+ if(how==='empty')note('empty','页面上没有识别到结果：请点「测试一次」检查规则。');
+ else if(how==='none')note('none','页面历史与已有记录对不上，未自动记录。可能漏了很多局，或「最新在前/在后」选反了；确认无误后可点「导入当前页面全部结果」。');
+ else{lastState=how;if(nw.length){addMany(nw);log(`新增 ${nw.length} 局：${nw.join(' ')}`);if(cfg.auto_predict)predict(true)}}}
+function testOnce(){const[c,e]=readCfg();if(e)return alert(e);log('正在读取页面…');fetchAsync('test',c)}
+function toggleRun(){if(running){running=false;clearTimeout(timer);styleSrc();log('已停止自动记录。');return}
+ const[c,e]=readCfg();if(e)return alert(e);runCfg=c;src=c;sv('lh_src',c);running=true;lastState=null;styleSrc();log(`已开始：每 ${c.interval} 秒检查一次。请保持 App 在前台。`);tick()}
+async function tick(){if(!running)return;await fetchAsync('poll',runCfg);if(running)timer=setTimeout(tick,runCfg.interval*1000)}
+function pasteImp(replace){const[c,e]=readCfg(false);if(e)return alert(e);const seq=seqOf(c,$('ps').value);if(!seq.length)return alert('粘贴的文字里没有识别到龙 / 虎 / 和，请检查提取规则和对应关系。');
+ if(!replace){addMany(seq);log(`粘贴导入：追加 ${seq.length} 局。`)}else if(confirm(`将用识别到的 ${seq.length} 局替换现有全部记录，预测记录和资金账本也会清空。此操作不能恢复，继续吗？`)){resetAll(seq);log(`粘贴导入：已替换为 ${seq.length} 局。`)}}
+
+/* ---------- 启动 ---------- */
+function render(){rBead();rRoad();rStats();rPred();rOv();rPlanBot()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('main').forEach(m=>m.classList.toggle('on',m.id===b.dataset.v));if(b.dataset.v==='v1'){roadKey='';rRoad()}scrollTo(0,0)});
+$('u').value=src.url;$('pt').value=src.pattern;$('tk').value=src.tokens;$('iv').value=src.interval;
+buildPlanForm();styleSrc();render();
+</script></body></html>
